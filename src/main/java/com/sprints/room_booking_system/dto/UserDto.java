@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserDto {
-    
+    private Long id;
     @NotBlank(message = "Name is required")
     private String name;
     
@@ -23,11 +23,13 @@ public class UserDto {
     private String email;
     
     @NotBlank(message = "Password is required")
-    private String password;
-    
+    private String password; // required on create; allow service to ignore blank on update
+
+
     @NotNull(message = "Role is required")
     private UserRole role;
     
     private Long departmentId;
+    @Builder.Default
     private Boolean isActive = true;
 }

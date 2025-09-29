@@ -98,7 +98,7 @@ class RoomServiceTest {
         assertThat(createdRoom.getName()).isEqualTo("Room 101");
         assertThat(createdRoom.getCapacity()).isEqualTo(25);
         assertThat(createdRoom.getFloorNumber()).isEqualTo(1);
-        assertThat(createdRoom.getBuildingId()).isEqualTo(building);
+    assertThat(createdRoom.getBuildingId()).isEqualTo(building.getId());
         assertThat(createdRoom.getFeatureIds()).hasSize(1);
         assertThat(createdRoom.getIsActive()).isTrue();
         

@@ -67,5 +67,6 @@ public interface UserService {
     /**
      * Check if user exists by email
      */
+    UserDto getUserProfile(String email);
     boolean existsByEmail(String email);
 }

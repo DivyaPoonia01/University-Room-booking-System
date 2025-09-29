@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Room Booking System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <h1>UniRoom</h1>
+                </div>
+                <p class="tagline">University Room Booking System</p>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="auth-form active">
+                <h2>Welcome Back</h2>
+                <form id="loginFormElement">
+                    <div class="form-group">
+                        <label for="loginEmail">
+                            <i class="fas fa-envelope"></i>
+                            Email Address
+                        </label>
+                        <input type="email" id="loginEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">
+                            <i class="fas fa-lock"></i>
+                            Password
+                        </label>
+                        <input type="password" id="loginPassword" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Sign In
+                    </button>
+                </form>
+                <div class="auth-footer">
+                    <p>Don't have an account? <a href="#" onclick="showRegisterForm()">Register here</a></p>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="auth-form">
+                <h2>Create Account</h2>
+                <form id="registerFormElement">
+                    <div class="form-group">
+                        <label for="registerName">
+                            <i class="fas fa-user"></i>
+                            Full Name
+                        </label>
+                        <input type="text" id="registerName" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">
+                            <i class="fas fa-envelope"></i>
+                            Email Address
+                        </label>
+                        <input type="email" id="registerEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">
+                            <i class="fas fa-lock"></i>
+                            Password
+                        </label>
+                        <input type="password" id="registerPassword" name="password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerRole">
+                            <i class="fas fa-user-tag"></i>
+                            Role
+                        </label>
+                        <select id="registerRole" name="role" required>
+                            <option value="">Select Role</option>
+                            <option value="STUDENT">Student</option>
+                            <option value="FACULTY">Faculty</option>
+                            <option value="ADMIN">Administrator</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerDepartment">
+                            <i class="fas fa-building"></i>
+                            Department (Optional)
+                        </label>
+                        <select id="registerDepartment" name="departmentId">
+                            <option value="">Select Department</option>
+                            <!-- Will be populated dynamically -->
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i>
+                        Create Account
+                    </button>
+                </form>
+                <div class="auth-footer">
+                    <p>Already have an account? <a href="#" onclick="showLoginForm()">Sign in here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Please wait...</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/utils.js"></script>
+    <script>
+        // Initialize auth page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is already logged in
+            if (Auth.isLoggedIn()) {
+                Auth.redirectToDashboard();
+                return;
+            }
+
+            // Load departments for registration
+            loadDepartments();
+
+            // Setup form handlers
+            setupAuthForms();
+        });
+
+        function showLoginForm() {
+            document.getElementById('loginForm').classList.add('active');
+            document.getElementById('registerForm').classList.remove('active');
+        }
+
+        function showRegisterForm() {
+            document.getElementById('registerForm').classList.add('active');
+            document.getElementById('loginForm').classList.remove('active');
+        }
+
+        async function loadDepartments() {
+            try {
+                // This would need a departments endpoint - for now we'll use static data
+                const departmentSelect = document.getElementById('registerDepartment');
+                const departments = [
+                    { id: 1, name: 'Computer Science' },
+                    { id: 2, name: 'Engineering' },
+                    { id: 3, name: 'Business Administration' },
+                    { id: 4, name: 'Mathematics' },
+                    { id: 5, name: 'Physics' }
+                ];
+                
+                departments.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept.id;
+                    option.textContent = dept.name;
+                    departmentSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading departments:', error);
+            }
+        }
+
+        function setupAuthForms() {
+            // Login form handler
+            document.getElementById('loginFormElement').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const loginData = {
+                    email: formData.get('email'),
+                    password: formData.get('password')
+                };
+
+                try {
+                    showLoading(true);
+                    const response = await API.post('/auth/login', loginData);
+                    
+                    Auth.login(response.token, response.role);
+                    showToast('Login successful! Redirecting...', 'success');
+                    
+                    setTimeout(() => {
+                        Auth.redirectToDashboard();
+                    }, 1000);
+                } catch (error) {
+                    showToast(error.message || 'Login failed', 'error');
+                } finally {
+                    showLoading(false);
+                }
+            });
+
+            // Register form handler
+            document.getElementById('registerFormElement').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const registerData = {
+                    name: formData.get('name'),
+                    email: formData.get('email'),
+                    password: formData.get('password'),
+                    role: formData.get('role'),
+                    departmentId: formData.get('departmentId') || null
+                };
+
+                try {
+                    showLoading(true);
+                    await API.post('/auth/register', registerData);
+                    
+                    showToast('Registration successful! Please login.', 'success');
+                    showLoginForm();
+                    
+                    // Pre-fill login email
+                    document.getElementById('loginEmail').value = registerData.email;
+                } catch (error) {
+                    showToast(error.message || 'Registration failed', 'error');
+                } finally {
+                    showLoading(false);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -154,3 +154,67 @@ The goal was to simulate a real-world backend system while consolidating the kno
 - Add more controllers (`HolidayController`, `RoomFeatureController`, `DepartmentController`, etc.)  
 - Extend DTOs with request/response validation.  
 - Improve documentation with API examples (using Swagger/OpenAPI).  
+
+---
+
+## 💻 Lightweight Frontend (Static SPA)
+
+A minimal multi-role single-page interface has been added under `src/main/resources/static` to allow basic interaction without a separate frontend framework.
+
+### Files
+- `index.html` – Login page (email/password) calls `/api/v1/auth/login`.
+- `app.html` – Main dashboard (dynamic sections via tabs & role-based visibility).
+- `styles.css` – Modern dark UI styling.
+- `auth.js`, `api.js`, `views.js` – Modular helpers (auth state, API wrapper, view utilities).
+- `app.js` – Core logic: navigation, data loading, booking workflow, admin management.
+
+### Sections / Tabs
+| Tab | Roles | Purpose |
+|-----|-------|---------|
+| Overview | ALL | User info + quick booking form once a room selected |
+| Rooms | ALL | List rooms, select one to prefill booking form |
+| My Bookings | STUDENT/FACULTY/ADMIN | Shows personal bookings (ADMIN initially also sees all in same view) |
+| All Bookings | ADMIN | Dedicated full bookings table |
+| Buildings | ADMIN | CRUD for buildings |
+| Features | ADMIN | CRUD for room features |
+| Users | ADMIN | List, activate/deactivate users (non-admin accounts) |
+| Admin Tools | ADMIN | Approve/Reject/Cancel bookings + create room |
+
+### Implemented API Usage
+- `GET /api/v1/users/me` – Populate current user + role badge.
+- `POST /api/v1/auth/login` – Acquire JWT + role.
+- `GET /api/v1/rooms` – Populate rooms table.
+- `POST /api/v1/bookings` – Create booking (pending).
+- `GET /api/v1/bookings/mine` – Non-admin personal bookings.
+- `GET /api/v1/bookings` – Admin all bookings / reused for overview.
+- `PATCH /api/v1/bookings/{id}/approve|reject` – Moderation.
+- `DELETE /api/v1/bookings/{id}` – Cancel booking.
+- `GET /api/v1/buildings` / `POST` / `PUT` / `DELETE` – Building CRUD.
+- `GET /api/v1/room-features` / `POST` / `PUT` / `DELETE` – Feature CRUD.
+- `GET /api/v1/users` – Admin user list.
+- `PATCH /api/v1/users/{id}/activate|deactivate` – Toggle active state.
+
+### How to Use
+1. Run the Spring Boot application (`mvn spring-boot:run`).
+2. Open `http://localhost:8080/index.html` in the browser.
+3. Login with an existing user (ensure an ADMIN exists to access management tabs).
+4. Navigate tabs; admin-only tabs auto-hide for non-admin roles.
+
+### Architecture Notes
+- This static SPA avoids build tooling – pure HTML/CSS/JS.
+- Progressive enhancement: if JS disabled, pages will not function (API-driven).
+- All requests carry `Authorization: Bearer <JWT>` header managed by `auth.js`.
+- Simple optimistic refresh after writes (re-pulls lists instead of diff patching).
+
+### Future Frontend Improvements
+- Add room availability calendar / timeline visualization.
+- Add filtering + pagination for large booking sets.
+- Inline editing for buildings/features without form resubmit.
+- Dedicated faculty/student dashboards (metrics, upcoming bookings grouped by week).
+- Global loading spinner + skeleton states.
+- Error boundary & retry logic for transient network failures.
+- Form validation (client-side) for date ordering and required fields.
+- Extract constants (endpoints, status colors) into a config module.
+- Add build tooling (Vite/React or Vue) if richer UX required.
+
+---

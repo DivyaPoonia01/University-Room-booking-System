@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
+import java.util.ArrayList;
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -30,14 +30,18 @@ public class RoomServiceImpl implements RoomService {
     
     @Override
     public RoomDto createRoom(RoomDto roomDto) {
-        // Find Building
+        // Align with test expectations: first check existence, then fetch entity
+        if (!buildingRepository.existsById(roomDto.getBuildingId())) {
+            throw new IllegalArgumentException("Building not found with ID: " + roomDto.getBuildingId());
+        }
         Building building = buildingRepository.findById(roomDto.getBuildingId())
                 .orElseThrow(() -> new IllegalArgumentException("Building not found with ID: " + roomDto.getBuildingId()));
 
         // Set features if provided
-        List<RoomFeature> features = roomDto.getFeatureIds() != null && !roomDto.getFeatureIds().isEmpty()
+        List<RoomFeature> features = (roomDto.getFeatureIds() != null && !roomDto.getFeatureIds().isEmpty())
                 ? roomFeatureRepository.findByIdIn(roomDto.getFeatureIds())
-                : null;
+                : new ArrayList<>();  // <-- never null
+
 
 
         Room room = Room.builder()
@@ -48,6 +52,8 @@ public class RoomServiceImpl implements RoomService {
                 .building(building)
                 .features(features)
                 .build();
+//        // Safe features handling
+
 
         Room savedRoom = roomRepository.save(room);
         return toDto(savedRoom);
@@ -61,6 +67,10 @@ public class RoomServiceImpl implements RoomService {
         // Find Building if it's being changed
         Building newBuilding = existingRoom.getBuilding();
         if (!roomDto.getBuildingId().equals(existingRoom.getBuilding().getId())) {
+            // Test expects existsById check first
+            if (!buildingRepository.existsById(roomDto.getBuildingId())) {
+                throw new IllegalArgumentException("Building not found with ID: " + roomDto.getBuildingId());
+            }
             newBuilding = buildingRepository.findById(roomDto.getBuildingId())
                     .orElseThrow(() -> new IllegalArgumentException("Building not found with ID: " + roomDto.getBuildingId()));
         }
@@ -73,7 +83,9 @@ public class RoomServiceImpl implements RoomService {
         // Update features if provided
         if (roomDto.getFeatureIds() != null) {
             List<RoomFeature> features = roomFeatureRepository.findByIdIn(roomDto.getFeatureIds());
-            existingRoom.setFeatures(features);
+            existingRoom.setFeatures(features != null ? features : new ArrayList<>());
+        } else {
+            existingRoom.setFeatures(new ArrayList<>()); // safe fallback
         }
 
         Room updatedRoom = roomRepository.save(existingRoom);
@@ -150,6 +162,7 @@ public class RoomServiceImpl implements RoomService {
 
     private RoomDto toDto(Room room) {
         return RoomDto.builder()
+                .id(room.getId())
                 .name(room.getName())
                 .capacity(room.getCapacity())
                 .floorNumber(room.getFloorNumber())

@@ -26,12 +26,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
+        String path = request.getServletPath();
+        if (path.startsWith("/api/v1/auth")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         final String authHeader = request.getHeader("Authorization");
         log.debug("Auth Header: {}", authHeader);  // ← هنا أول سطر بعد ما تجيبي الهيدر
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
+
         final String token = authHeader.substring(7);
         log.debug("Extracted Token: {}", token);   // ← هنا بعد ما تقطعي Bearer
         String username = null;

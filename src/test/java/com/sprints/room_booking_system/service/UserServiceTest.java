@@ -5,6 +5,8 @@ import com.sprints.room_booking_system.model.Department;
 import com.sprints.room_booking_system.model.User;
 import com.sprints.room_booking_system.model.UserRole;
 import com.sprints.room_booking_system.repository.UserRepository;
+import com.sprints.room_booking_system.repository.DepartmentRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.sprints.room_booking_system.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,6 +30,12 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
     
+    @Mock
+    private DepartmentRepository departmentRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private UserServiceImpl userService;
     
@@ -65,7 +72,9 @@ class UserServiceTest {
     @Test
     void testCreateUser_Success() {
         // Given
-        when(userRepository.existsByEmail(userDto.getEmail())).thenReturn(false);
+    when(userRepository.existsByEmail(userDto.getEmail())).thenReturn(false);
+    when(departmentRepository.findById(1L)).thenReturn(Optional.of(department));
+    when(passwordEncoder.encode(any())).thenReturn("encoded");
         when(userRepository.save(any(User.class))).thenReturn(user);
         
         // When
@@ -116,7 +125,8 @@ class UserServiceTest {
                 .role(UserRole.FACULTY)
                 .build();
         
-        when(userRepository.findById(1L)).thenReturn(Optional.of(existingUser));
+    when(userRepository.findById(1L)).thenReturn(Optional.of(existingUser));
+    when(passwordEncoder.encode(any())).thenReturn("encoded");
         when(userRepository.existsByEmail(updateDto.getEmail())).thenReturn(false);
         when(userRepository.save(any(User.class))).thenReturn(existingUser);
         
@@ -222,7 +232,8 @@ class UserServiceTest {
     void testFindAllUsers_Success() {
         // Given
         List<User> users = Arrays.asList(user);
-        when(userRepository.findActiveUsers()).thenReturn(users);
+        // service findAllUsers currently delegates to userRepository.findAll()
+        when(userRepository.findAll()).thenReturn(users);
         
         // When
         List<UserDto> allUsers = userService.findAllUsers();
@@ -230,7 +241,7 @@ class UserServiceTest {
         // Then
         assertThat(allUsers).hasSize(1);
         assertThat(allUsers.get(0).getName()).isEqualTo("John Doe");
-        verify(userRepository).findActiveUsers();
+        verify(userRepository).findAll();
     }
     
     @Test

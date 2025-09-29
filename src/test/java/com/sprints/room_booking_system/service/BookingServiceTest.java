@@ -335,7 +335,8 @@ class BookingServiceTest {
 
         when(userRepository.findById(2L)).thenReturn(Optional.of(admin));
         when(bookingRepository.findById(1L)).thenReturn(Optional.of(pendingBooking));
-        when(bookingRepository.hasOverlappingBookings(eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(false);
+        // match approveBooking internal overlap check signature with 4 args
+        when(bookingRepository.hasOverlappingBookings(eq(1L), any(LocalDateTime.class), any(LocalDateTime.class), eq(1L))).thenReturn(false);
         when(bookingRepository.save(any(Booking.class))).thenReturn(pendingBooking);
         when(bookingHistoryRepository.save(any(BookingHistory.class))).thenReturn(new BookingHistory());
 

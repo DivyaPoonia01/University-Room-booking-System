@@ -19,11 +19,14 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoOverlap(message = "The requested time slot overlaps with an existing booking")
 public class BookingDto {
+    // Added ID so frontend/admin views can reference specific bookings
+    private Long id;
     
     @NotNull(message = "Room ID is required")
     private Long roomId;
     
-    @NotNull(message = "User ID is required")
+    // userId is derived from authenticated principal server-side; client should omit it
+    // Kept nullable to avoid validation error when not provided by frontend
     private Long userId;
     
     @NotNull(message = "Start time is required")

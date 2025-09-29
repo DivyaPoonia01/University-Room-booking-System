@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import java.util.List;
+import java.util.ArrayList;
 
 @Entity
 @Table(name="rooms")
@@ -46,8 +47,10 @@ public class Room {
             joinColumns = @JoinColumn(name = "room_id"),
             inverseJoinColumns = @JoinColumn(name = "feature_id")
     )
+//    @ToString.Exclude
+//    private List<RoomFeature> features ;
     @ToString.Exclude
-    private List<RoomFeature> features ;
+    private List<RoomFeature> features = new ArrayList<>();
 
     @Column(nullable = false)
     private Boolean isActive = true;

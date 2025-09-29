@@ -5,19 +5,17 @@ import com.sprints.room_booking_system.exception.BookingConflictException;
 import com.sprints.room_booking_system.exception.InvalidBookingDateException;
 import com.sprints.room_booking_system.exception.UnauthorizedOperationException;
 import com.sprints.room_booking_system.model.*;
-import com.sprints.room_booking_system.repository.BookingHistoryRepository;
-import com.sprints.room_booking_system.repository.BookingRepository;
-import com.sprints.room_booking_system.repository.HolidayRepository;
-import com.sprints.room_booking_system.repository.RoomRepository;
-import com.sprints.room_booking_system.repository.UserRepository;
+import com.sprints.room_booking_system.repository.*;
 import com.sprints.room_booking_system.service.BookingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,15 +25,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class BookingServiceImpl implements BookingService {
-    
+    private static final Logger log = LoggerFactory.getLogger(BookingServiceImpl.class);
+
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
     private final HolidayRepository holidayRepository;
     private final BookingHistoryRepository bookingHistoryRepository;
-    
+
     private static final int MAX_BOOKING_WINDOW_DAYS = 90;
-    
+
     @Override
     public BookingDto createBooking(BookingDto bookingDto, Long userId) {
         // Validate booking dates
@@ -127,38 +126,31 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public List<BookingDto> findAllBookings() {
-        List<Booking> bookings = bookingRepository.findAll();
-        return bookings.stream()
-                .map(this::toDto)
-                .collect(Collectors.toList());
+        return bookingRepository.findAll().stream().map(this::toDto).collect(Collectors.toList());
     }
     
     @Override
     @Transactional(readOnly = true)
     public List<BookingDto> findBookingsByUser(Long userId) {
-        List<Booking> bookings = bookingRepository.findByUserId(userId);
-        return bookings.stream().map(this::toDto).collect(Collectors.toList());
+        return bookingRepository.findByUserId(userId).stream().map(this::toDto).collect(Collectors.toList());
     }
     
     @Override
     @Transactional(readOnly = true)
     public List<BookingDto> findBookingsByRoom(Long roomId) {
-        List<Booking> bookings = bookingRepository.findByRoomId(roomId);
-        return bookings.stream().map(this::toDto).collect(Collectors.toList());
+        return bookingRepository.findByRoomId(roomId).stream().map(this::toDto).collect(Collectors.toList());
     }
     
     @Override
     @Transactional(readOnly = true)
     public List<BookingDto> findBookingsByStatus(BookingStatus status) {
-        List<Booking> bookings = bookingRepository.findByStatus(status);
-        return bookings.stream().map(this::toDto).collect(Collectors.toList());
+        return bookingRepository.findByStatus(status).stream().map(this::toDto).collect(Collectors.toList());
     }
     
     @Override
     @Transactional(readOnly = true)
     public List<BookingDto> findBookingsByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
-        List<Booking> bookings = bookingRepository.findByDateRange(startDate, endDate);
-        return bookings.stream().map(this::toDto).collect(Collectors.toList());
+        return bookingRepository.findByDateRange(startDate, endDate).stream().map(this::toDto).collect(Collectors.toList());
     }
     
     @Override
@@ -221,47 +213,44 @@ public class BookingServiceImpl implements BookingService {
     }
     @Override
     public BookingDto cancelBooking(Long bookingId, Long userId, boolean isAdmin) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        // Legacy path kept for backward compatibility; delegates to secure version
+        return cancelBookingSecure(bookingId, userId);
+    }
 
+    @Override
+    public BookingDto cancelBookingSecure(Long bookingId, Long actingUserId) {
+        User actingUser = userRepository.findById(actingUserId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
-
-        if (!isAdmin && !booking.getUser().getId().equals(userId)) {
+        boolean isAdmin = actingUser.getRole() == UserRole.ADMIN;
+        if (!isAdmin && !booking.getUser().getId().equals(actingUserId)) {
             throw new UnauthorizedOperationException("User can only cancel their own bookings");
         }
-
-        if (booking.getStatus() == BookingStatus.CANCELLED ||
-                booking.getStatus() == BookingStatus.REJECTED) {
+        if (booking.getStatus() == BookingStatus.CANCELLED || booking.getStatus() == BookingStatus.REJECTED) {
             throw new IllegalArgumentException("Booking cannot be cancelled in current status: " + booking.getStatus());
         }
-
         if (!isAdmin && LocalDateTime.now().isAfter(booking.getStartTime())) {
             throw new UnauthorizedOperationException("Cannot cancel booking after start time");
         }
-
         booking.setStatus(BookingStatus.CANCELLED);
         Booking cancelledBooking = bookingRepository.save(booking);
-
-        String action = "CANCELLED";
-        String message = isAdmin ? "Booking cancelled by admin" : "Booking cancelled by user";
-        logBookingHistory(cancelledBooking, action, message, user);
+        logBookingHistory(cancelledBooking, "CANCELLED", isAdmin ? "Booking cancelled by admin" : "Booking cancelled by user", actingUser);
         return toDto(cancelledBooking);
     }
-
 
     @Override
     @Transactional(readOnly = true)
     public boolean isRoomAvailable(Long roomId, LocalDateTime startTime, LocalDateTime endTime) {
-        return !bookingRepository.hasOverlappingBookings(roomId, startTime, endTime);
+        boolean overlap = bookingRepository.hasOverlappingBookings(roomId, startTime, endTime);
+        log.debug("Availability check roomId={} start={} end={} overlap={}", roomId, startTime, endTime, overlap);
+        return !overlap;
     }
     
     @Override
     @Transactional(readOnly = true)
     public List<Object> getBookingHistory(Long bookingId) {
-        List<BookingHistory> historyList = bookingHistoryRepository.findByBookingId(bookingId);
-
-        return historyList.stream()
+        return bookingHistoryRepository.findByBookingId(bookingId).stream()
                 .map(history -> Map.of(
                         "action", history.getAction(),
                         "actionTime", history.getActionTime(),
@@ -271,6 +260,22 @@ public class BookingServiceImpl implements BookingService {
                 .collect(Collectors.toList());
     }
     
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object> getAllBookingHistories() {
+        return bookingHistoryRepository.findAll().stream()
+                .map(history -> Map.of(
+                        "bookingId", history.getBooking().getId(),
+                        "roomId", history.getBooking().getRoom().getId(),
+                        "userId", history.getBooking().getUser().getId(),
+                        "userName", history.getUser().getName(),
+                        "action", history.getAction(),
+                        "actionTime", history.getActionTime(),
+                        "reason", history.getReason()
+                ))
+                .collect(Collectors.toList());
+    }
+
     // Private helper methods
     
     private void validateBookingDates(LocalDateTime startTime, LocalDateTime endTime) {
@@ -323,6 +328,7 @@ public class BookingServiceImpl implements BookingService {
 
     public BookingDto toDto(Booking booking){
         BookingDto bookingdto = BookingDto.builder()
+                .id(booking.getId())
                 .roomId(booking.getRoom().getId())
                 .userId(booking.getUser().getId())
                 .startTime(booking.getStartTime())
@@ -334,3 +340,4 @@ public class BookingServiceImpl implements BookingService {
         return bookingdto;
     }
 }
+

@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+
 
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +33,11 @@ public class UserServiceImpl implements UserService {
         if (userRepository.existsByEmail(userDto.getEmail())) {
             throw new IllegalArgumentException("User with email " + userDto.getEmail() + " already exists");
         }
+        // Enforce default role for self-registration - allow admin for dev/testing
+        if (userDto.getRole() == null) {
+            userDto.setRole(UserRole.STUDENT); // default role
+        }
+        // Note: For production, you may want to restrict admin registration
 
         // Get department from repository
         Department department = null;
@@ -60,6 +67,9 @@ public class UserServiceImpl implements UserService {
         if (!existingUser.getEmail().equals(userDto.getEmail()) &&
                 userRepository.existsByEmail(userDto.getEmail())) {
             throw new IllegalArgumentException("User with email " + userDto.getEmail() + " already exists");
+        }
+        if (userDto.getPassword() != null && !userDto.getPassword().isBlank()) {
+            existingUser.setPassword(passwordEncoder.encode(userDto.getPassword()));
         }
 
         // CORRECTED: Safely check for department changes
@@ -99,7 +109,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
-        return userRepository.findActiveUsers().stream()
+        return userRepository.findAll().stream()
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
@@ -156,12 +166,29 @@ public class UserServiceImpl implements UserService {
 
     private UserDto toDto(User user) {
         return UserDto.builder()
+                .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
                 .password(user.getPassword())
                 .isActive(user.getIsActive())
                 .role(user.getRole())
                 .departmentId(user.getDepartment() != null ? user.getDepartment().getId() : null)
+                .build();
+    }
+
+
+
+    @Override
+    public UserDto getUserProfile(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+
+        return UserDto.builder()
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole())   // enum directly
+                .departmentId(user.getDepartment() != null ? user.getDepartment().getId() : null)
+                .isActive(user.getIsActive()) // adjust if method is getActive()
                 .build();
     }
 }

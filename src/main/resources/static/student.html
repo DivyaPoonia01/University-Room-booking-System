@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - UniRoom</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="dashboard-page student-theme">
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-university"></i>
+            <span>UniRoom</span>
+        </div>
+        <div class="nav-menu">
+            <a href="#dashboard" class="nav-link active" onclick="showSection('dashboard')">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a href="#rooms" class="nav-link" onclick="showSection('rooms')">
+                <i class="fas fa-door-open"></i> Browse Rooms
+            </a>
+            <a href="#bookings" class="nav-link" onclick="showSection('bookings')">
+                <i class="fas fa-calendar-check"></i> My Bookings
+            </a>
+            <a href="#profile" class="nav-link" onclick="showSection('profile')">
+                <i class="fas fa-user"></i> Profile
+            </a>
+        </div>
+        <div class="nav-user">
+            <div class="user-info">
+                <span id="userName">Loading...</span>
+                <span class="user-role">Student</span>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="Auth.logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section active">
+            <div class="page-header">
+                <h1>Student Dashboard</h1>
+                <p>Welcome back! Manage your room bookings and explore available spaces.</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="dashboard-card">
+                    <div class="card-icon">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="totalBookings">0</h3>
+                        <p>Total Bookings</p>
+                    </div>
+                </div>
+                <div class="dashboard-card">
+                    <div class="card-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="pendingBookings">0</h3>
+                        <p>Pending Approval</p>
+                    </div>
+                </div>
+                <div class="dashboard-card">
+                    <div class="card-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="approvedBookings">0</h3>
+                        <p>Approved Bookings</p>
+                    </div>
+                </div>
+                <div class="dashboard-card">
+                    <div class="card-icon">
+                        <i class="fas fa-door-open"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3 id="availableRooms">0</h3>
+                        <p>Available Rooms</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <div class="quick-actions">
+                    <h2>Quick Actions</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="showSection('rooms')">
+                            <i class="fas fa-search"></i> Browse Rooms
+                        </button>
+                        <button class="btn btn-success" onclick="openBookingModal()">
+                            <i class="fas fa-plus"></i> New Booking
+                        </button>
+                        <button class="btn btn-info" onclick="showSection('bookings')">
+                            <i class="fas fa-calendar"></i> View My Bookings
+                        </button>
+                    </div>
+                </div>
+
+                <div class="recent-bookings">
+                    <h2>Recent Bookings</h2>
+                    <div id="recentBookingsContainer" class="bookings-list">
+                        <!-- Will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rooms Section -->
+        <section id="rooms" class="content-section">
+            <div class="page-header">
+                <h1>Browse Rooms</h1>
+                <p>Find and book the perfect room for your needs.</p>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="buildingFilter">Building:</label>
+                    <select id="buildingFilter" onchange="filterRooms()">
+                        <option value="">All Buildings</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="capacityFilter">Min Capacity:</label>
+                    <input type="number" id="capacityFilter" min="1" onchange="filterRooms()" placeholder="Any">
+                </div>
+                <div class="filter-group">
+                    <label for="roomSearch">Search:</label>
+                    <input type="text" id="roomSearch" onkeyup="searchRooms()" placeholder="Room name or number...">
+                </div>
+            </div>
+
+            <div id="roomsContainer" class="rooms-grid">
+                <!-- Will be populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Bookings Section -->
+        <section id="bookings" class="content-section">
+            <div class="page-header">
+                <h1>My Bookings</h1>
+                <p>View and manage all your room bookings.</p>
+            </div>
+
+            <div class="bookings-filters">
+                <div class="filter-group">
+                    <label for="statusFilter">Status:</label>
+                    <select id="statusFilter" onchange="filterBookings()">
+                        <option value="">All Status</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="dateFilter">Date:</label>
+                    <input type="date" id="dateFilter" onchange="filterBookings()">
+                </div>
+            </div>
+
+            <div id="bookingsContainer" class="bookings-container">
+                <!-- Will be populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Profile Section -->
+        <section id="profile" class="content-section">
+            <div class="page-header">
+                <h1>My Profile</h1>
+                <p>View and update your personal information.</p>
+            </div>
+
+            <div class="profile-container">
+                <form id="profileForm" class="profile-form">
+                    <div class="form-group">
+                        <label for="profileName">
+                            <i class="fas fa-user"></i> Full Name
+                        </label>
+                        <input type="text" id="profileName" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="profileEmail">
+                            <i class="fas fa-envelope"></i> Email Address
+                        </label>
+                        <input type="email" id="profileEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="profileRole">
+                            <i class="fas fa-user-tag"></i> Role
+                        </label>
+                        <input type="text" id="profileRole" name="role" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="profileDepartment">
+                            <i class="fas fa-building"></i> Department
+                        </label>
+                        <input type="text" id="profileDepartment" name="department" readonly>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Update Profile
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>New Booking Request</h3>
+                <button class="modal-close" onclick="closeBookingModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="bookingForm">
+                    <div class="form-group">
+                        <label for="bookingRoom">Room</label>
+                        <select id="bookingRoom" name="roomId" required>
+                            <option value="">Select Room</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookingStart">Start Time</label>
+                        <input type="datetime-local" id="bookingStart" name="startTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookingEnd">End Time</label>
+                        <input type="datetime-local" id="bookingEnd" name="endTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookingPurpose">Purpose <span style="color:#dc2626">*</span></label>
+                        <textarea id="bookingPurpose" name="purpose" rows="3" placeholder="Describe the purpose of your booking..." required minlength="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeBookingModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitBooking()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/student.js"></script>
+</body>
+</html>

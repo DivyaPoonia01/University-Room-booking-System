@@ -34,9 +34,13 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthLoginRequest request) {
         String token = authService.login(request.getEmail(), request.getPassword());
+        // Fetch user info from UserService
+        UserDto user = userService.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
         AuthResponse resp = AuthResponse.builder()
                 .token(token)
                 .message("Login successful")
+                .role(user.getRole())
                 .build();
         return ResponseEntity.ok(resp);
     }

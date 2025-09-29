@@ -1,7 +1,6 @@
 package com.sprints.room_booking_system.service;
 
 import com.sprints.room_booking_system.dto.BookingDto;
-import com.sprints.room_booking_system.model.Booking;
 import com.sprints.room_booking_system.model.BookingStatus;
 
 import java.time.LocalDateTime;
@@ -9,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BookingService {
-    
     /**
      * Create a new booking with business rule validation
      */
@@ -66,6 +64,11 @@ public interface BookingService {
     BookingDto cancelBooking(Long bookingId, Long userId, boolean isAdmin);
     
     /**
+     * Securely cancel a booking without exposing isAdmin flag or userId parameter confusion
+     */
+    BookingDto cancelBookingSecure(Long bookingId, Long actingUserId);
+    
+    /**
      * Check if a room is available for a time period
      */
     boolean isRoomAvailable(Long roomId, LocalDateTime startTime, LocalDateTime endTime);
@@ -74,4 +77,6 @@ public interface BookingService {
      * Get booking history for a specific booking
      */
     List<Object> getBookingHistory(Long bookingId);
+    List<Object> getAllBookingHistories();
+
 }
