@@ -1,12 +1,12 @@
 # 🎓 University Room Booking System
 
-The **University Room Booking System (Back-End)** is a secure, modular, and testable RESTful API built with **Spring Boot** to manage classroom and lab reservations.  
+The **University Room Booking System (Back-End)** is a secure, modular, and testable RESTful API built with **Spring Boot** to manage classroom reservations.  
 It supports browsing room availability, booking date/time slots, admin approval workflows, cancellations, history views, and robust role-based access control with JWT.
 
 ---
 
 📌 **About the Project**  
-This project was developed as part of the **Banque Misr Summer Training (Back-End Track)**.  
+This project was developed as part of my 3rd year project in **Advanced Programming Concepts**.  
 It was a **team project** aimed at practicing and strengthening hands-on skills in **Spring Boot** and related technologies.  
 Throughout the project, we applied many core concepts such as:
 - RESTful API design  
@@ -17,7 +17,7 @@ Throughout the project, we applied many core concepts such as:
 - Unit & Integration testing  
 - Logging & error handling  
 
-The goal was to simulate a real-world backend system while consolidating the knowledge gained during training.
+The goal was to simulate a real-world backend system while consolidating the knowledge gained during lectures.
 
 ---
 
